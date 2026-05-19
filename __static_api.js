@@ -33,10 +33,12 @@
     return _fetch ? _fetch(url, opts) : Promise.reject(new Error('No network in static mode'));
   };
 
-  // Block /admin navigation — redirect to home
-  var _push    = history.pushState.bind(history);
-  var _replace = history.replaceState.bind(history);
-  function isAdmin(u) { return u && String(u).replace(/^\//, '').indexOf('admin') === 0; }
-  history.pushState    = function (s, t, u) { return _push(s,    t, isAdmin(u) ? '/' : u); };
-  history.replaceState = function (s, t, u) { return _replace(s, t, isAdmin(u) ? '/' : u); };
+  // Block /admin navigation — redirect to home (#/ for HashRouter compatibility)
+  try {
+    var _push    = history.pushState.bind(history);
+    var _replace = history.replaceState.bind(history);
+    function guardAdmin(u) { return (u && /[#\/]admin([\/]|$)/.test(String(u))) ? '#/' : u; }
+    history.pushState    = function (s, t, u) { return _push(s,    t, guardAdmin(u)); };
+    history.replaceState = function (s, t, u) { return _replace(s, t, guardAdmin(u)); };
+  } catch(e) {}
 })();
